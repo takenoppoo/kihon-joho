@@ -361,9 +361,13 @@ function run(items,mode,title,part){
       if(part){var vp=volOf(parseInt(title,10));if(vp&&part<partsOf(vp).length){var nt=el('a','btn primary','次のセット '+CN[part]);nt.href='#test-'+vp.vol+'-'+(part+1);w.insertBefore(nt,w.firstChild)}}}
     if(!isRand(title)){var cv=volOf(parseInt(title,10));
       if(cv){
-        var bk=el('a','btn','今の資料集に戻る（第'+dn(cv.vol)+'巻）');bk.href='#study-'+cv.vol+(part?'-'+part:'');w.appendChild(bk);
-        var sib=volsOf(cv.subj||'A',cv.field||'sec'),ix=sib.indexOf(cv),nv=ix>=0?sib[ix+1]:null;
-        if(nv){var nb=el('a','btn primary','次の資料集へ（第'+dn(nv.vol)+'巻）');nb.href='#study-'+nv.vol;w.appendChild(nb)}}}
+        var PP=partsOf(cv),np=PP.length,pl=(part&&np>1)?'　'+CN[part-1]:'';
+        var bk=el('a','btn','今の資料に戻る（第'+dn(cv.vol)+'巻'+pl+'）');bk.href='#study-'+cv.vol+(part?'-'+part:'');w.appendChild(bk);
+        var nh='',nt='';
+        if(np>1&&part&&part<np){nh='#study-'+cv.vol+'-'+(part+1);nt='第'+dn(cv.vol)+'巻　'+CN[part]}
+        else{var sib=volsOf(cv.subj||'A',cv.field||'sec'),ix=sib.indexOf(cv),nv=ix>=0?sib[ix+1]:null;
+          if(nv){var n2=partsOf(nv).length;nh='#study-'+nv.vol+(n2>1?'-1':'');nt='第'+dn(nv.vol)+'巻'+(n2>1?'　'+CN[0]:'')}}
+        if(nh){var nb=el('a','btn primary','次の資料へ（'+nt+'）');nb.href=nh;w.appendChild(nb)}}}
     c.appendChild(w);app.appendChild(c);
   }
   show();
