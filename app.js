@@ -139,7 +139,9 @@ function random10(sid,fid,nw){var h='#random'+(nw?'new':'')+'-'+sid+(fid?'-'+fid
 function startRandom(sid,fid,nw){
   var ids=[],sn=nw?seenSet():null;VOLS.forEach(function(v){if((v.subj||'A')===sid&&(!fid||(v.field||'sec')===fid))v.qs.forEach(function(q){if(!nw||!sn[q.id])ids.push(q.id)})});
   if(!ids.length){if(nw){alert('この分野の問題は、全部解いています。');location.hash=fid?'#field-'+sid+'-'+fid:'#subj-'+sid;return}return home()}
-  run(prepare(shuffle(ids).slice(0,10)),'test','random'+(nw?'new':'')+'-'+sid+(fid?'-'+fid:''));
+  var qs=ldJ('kihon_qstat2',{}),sn2=seenSet(),cnt=function(id){var a=qs[id];if(a)return a[0]+a[1];return sn2[id]?1:0};
+  var pick=shuffle(ids).map(function(id){return [cnt(id),id]}).sort(function(a,b){return a[0]-b[0]}).slice(0,10).map(function(x){return x[1]});
+  run(prepare(shuffle(pick)),'test','random'+(nw?'new':'')+'-'+sid+(fid?'-'+fid:''));
 }
 function rParse(t){var p=String(t).split('-');return {sid:p[1],fid:p[2]||''}}
 function rLabel(t){var r=rParse(t),s=SUBJ.filter(function(x){return x.id===r.sid})[0],f=r.fid&&s?allFields(s).filter(function(x){return x.id===r.fid})[0]:null;return '科目'+r.sid+(f?'　'+f.name:'')+(String(t).indexOf('randomnew')===0?'　未解答から':'')}
