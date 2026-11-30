@@ -1,5 +1,5 @@
 /* 追加の問題集：index.html に読み込みの行がなくても、ここで読み込む（すでに読み込み済みなら何もしない） */
-(function(){var ids=[1601,1602,1603,1701,1702,1703,1704,1705,1801,1802,1803,1901,1902,1903,2001,2002,2003,2004,2101,2201,2202,2203,2204,2301,2302,2303,2304,2401,2402,2403,2501,2502,2503,2504,2505,2506,2507,2508,2509,2510,2511,2512,2513,2514,2515,2516,2517,2518,2519,2520,2521,2522,2523];window.VOLS=window.VOLS||[];
+(function(){var ids=[1601,1602,1603,1701,1702,1703,1704,1705,1801,1802,1803,1901,1902,1903,2001,2002,2003,2004,2101,2201,2202,2203,2204,2301,2302,2303,2304,2401,2402,2403,2501,2502,2503,2504,2505,2506,2507,2508,2509,2510,2511,2512,2513,2514,2515,2516,2517,2518,2519,2520,2521,2522,2523,2601,2602,2603,2604,2605,2606,2607,2611,2612,2613,2614,2615,2616,2617,2618,2619,2620,2621,2622,2623,2631,2632,2633,2634,2635,2641,2642,2643,2644,2645,2646,2651,2652,2653,2654,2655,2656,2657,2658,2659,2660,2661,2662,2663,2664,2665,2666,2667,2668,2669,2670,2671,2672,2673,2681,2682,2683,2684,2685,2686,2687,2688,2689,2691,2692,2693,2694,2695,2696,2697,2698,2699,2700,2701,2702,2711,2712,2713,2714,2715,2716,2717,2718,2721,2722,2723,2724,2725,2726,2727,2728,2729,2730,2731,2732,2733,2734,2735,2736,2737,2738,2739,2740,2741,2742,2743,2744,2745,2746,2747,2748,2749,2750,2751,2752,2753,2754,2755,2756,2757,2758,2759,2760,2761,2762,2763,2764,2765,2766,2767,2768,2769,2770,2771,2772,2773,2774,2775,2776,2777,2778,2779,2780,2781,2782,2783,2784,2785,2786,2787,2788,2789,2790,2791,2792,2793,2794,2795,2796,2797,2798,2799,2800,2801,2802,2803,2804,2805,2806,2807,2808,2809,2810,2811,2812,2813,2814,2815,2816,2817,2818,2819,2820,2821,2822,2823,2824,2825,2826,2827,2828,2829,2830,2831,2832,2833,2834,2835,2836,2837,2838,2839,2840,2841,2842,2843,2844,2845,2846,2847,2848,2849,2850,2851,2852,2853,2854,2855,2856,2857,2858,2859,2860,2861,2862,2863,2864,2865,2866,2867,2868,2869,2870,2871,2872,2873,2874,2875,2876,2877,2878,2879,2880,2881,2882,2883,2884,2885,2886,2887,2888,2889,2890,2891,2892,2893,2894,2895,2896,2897,2898,2899,2900,2901,2902,2903,2904,2905,2906,2907,2908,2909,2910,2911,2912,2913,2914,2915,2916,2917,2918,2919,2920,2921,2922,2923,2924,2925,2926,2927,2928,2929,2930,2931,2932,2933,2934,2935,2936,2937,2938,2939,2940,2941,2942,2943,2944,2945,2946,2947,2948,2949,2950,2951,2952,2953,2954,2955,2956,2957,2958,2959,2960,2961,2962,2963,2964,2965,2966,2967,2968,2969,2970,2971,2972,2973,2974,2975,2976,2977];window.VOLS=window.VOLS||[];
 ids.forEach(function(id){if(window.VOLS.some(function(v){return v.vol===id}))return;
 try{var x=new XMLHttpRequest();x.open('GET','data_vol'+id+'.js',false);x.send();if(x.status===200)(0,eval)(x.responseText)}catch(e){}})})();
 (function(){
@@ -84,11 +84,11 @@ function chBody(t){
 function lines(box,txt){txt.split('\n').forEach(function(l){if(l.trim())box.appendChild(el('p',0,l.trim()))})}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 // 正解位置がかたよらないよう均等に割り当て、選択肢の順番はバラバラにする
-function prepare(ids){
+function prepare(ids,orig){
   var pos=shuffle(ids.map(function(_,i){return i%4}));
   return shuffle(ids).map(function(id,i){
     var q=getQ(id), others=shuffle([0,1,2,3].filter(function(k){return k!==q.ans}));
-    if(q.fixed)return {q:q,order:[0,1,2,3],pos:q.ans};
+    if(q.fixed||orig||q.choices.every(function(c){return /^[アイウエ]$/.test(c)}))return {q:q,order:[0,1,2,3],pos:q.ans};
     var order=[],t=pos[i%pos.length],o=0;
     for(var p=0;p<4;p++){order.push(p===t?q.ans:others[o++])}
     return {q:q,order:order,pos:t};
@@ -141,7 +141,7 @@ function startRandom(sid,fid,nw){
   if(!ids.length){if(nw){alert('この分野の問題は、全部解いています。');location.hash=fid?'#field-'+sid+'-'+fid:'#subj-'+sid;return}return home()}
   var qs=ldJ('kihon_qstat2',{}),sn2=seenSet(),cnt=function(id){var a=qs[id];if(a)return a[0]+a[1];return sn2[id]?1:0};
   var pick=shuffle(ids).map(function(id){return [cnt(id),id]}).sort(function(a,b){return a[0]-b[0]}).slice(0,10).map(function(x){return x[1]});
-  run(prepare(shuffle(pick)),'test','random'+(nw?'new':'')+'-'+sid+(fid?'-'+fid:''));
+  run(prepare(shuffle(pick),1),'test','random'+(nw?'new':'')+'-'+sid+(fid?'-'+fid:''));
 }
 function rParse(t){var p=String(t).split('-');return {sid:p[1],fid:p[2]||''}}
 function rLabel(t){var r=rParse(t),s=SUBJ.filter(function(x){return x.id===r.sid})[0],f=r.fid&&s?allFields(s).filter(function(x){return x.id===r.fid})[0]:null;return '科目'+r.sid+(f?'　'+f.name:'')+(String(t).indexOf('randomnew')===0?'　未解答から':'')}
@@ -413,8 +413,8 @@ function run(items,mode,title,part){
 function test(n,p){
   var v=volOf(n);if(!v)return home();
   var P=partsOf(v);
-  if(p&&P.length>1&&p<=P.length)return run(prepare(P[p-1].map(function(q){return q.id})),'test',String(v.vol),p);
-  run(prepare(v.qs.map(function(q){return q.id})),'test',String(v.vol));
+  if(p&&P.length>1&&p<=P.length)return run(prepare(P[p-1].map(function(q){return q.id}),1),'test',String(v.vol),p);
+  run(prepare(v.qs.map(function(q){return q.id}),1),'test',String(v.vol));
 }
 function review(n){
   var v=volOf(n);if(!v)return home();

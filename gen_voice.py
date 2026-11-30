@@ -1,3 +1,4 @@
+# 【高速版】文ごとの合成も並列にしています。--jobs=数 --syn=数 で同時数を変えられます
 # 使い方: VOICEVOXを起動したまま、このフォルダで  python gen_voice.py
 # 出力: audio/ex1.mp3 ... と audio/manifest.json（ffmpegが無ければwav）
 import json, re, io, wave, shutil, subprocess, urllib.request, urllib.parse, os, sys
@@ -22,10 +23,25 @@ def synth(sentence):
     q = post("/audio_query?" + urllib.parse.urlencode({"text": sentence, "speaker": SPEAKER}))
     return post("/synthesis?speaker=%d" % SPEAKER, q, "application/json")
 
+import threading
+SYN = 8  # VOICEVOXへ同時に出す依頼の数（--syn=12 のように変えられる）
+for a in sys.argv:
+    if a.startswith("--syn="): SYN = int(a.split("=")[1])
+_sem = threading.Semaphore(SYN)
+def synth_limited(sentence):
+    with _sem:
+        for t in range(3):  # たまに失敗するので、3回までやり直す
+            try:
+                return synth(sentence)
+            except Exception:
+                if t == 2: raise
+from concurrent.futures import ThreadPoolExecutor as _TPE
+_line_pool = _TPE(max_workers=SYN)
 def speak_lines(text):
+    lines = [l.strip() for l in text.split("\n") if l.strip()]
     out = io.BytesIO(); w = None
-    for line in [l.strip() for l in text.split("\n") if l.strip()]:
-        wav = wave.open(io.BytesIO(synth(line)))
+    for data in _line_pool.map(synth_limited, lines):
+        wav = wave.open(io.BytesIO(data))
         if w is None:
             w = wave.open(out, "wb"); w.setparams(wav.getparams())
         w.writeframes(wav.readframes(wav.getnframes()))
@@ -67,7 +83,7 @@ if REDO:
                         if os.path.exists(p):
                             os.remove(p); n_del += 1
     print("作り直すため、古い音声を", n_del, "個消しました")
-JOBS = 4  # 同時に作る数。パソコンが重くなるときは 2 に、余裕があるときは 6 に
+JOBS = 8  # 同時に作る問題の数。パソコンが重くなるときは --jobs=4 に
 for a in sys.argv:
     if a.startswith("--jobs="): JOBS = int(a.split("=")[1])
 from concurrent.futures import ThreadPoolExecutor
@@ -76,7 +92,7 @@ tasks = []
 ONLY = {"pm", "sm", "audit", "sstr", "splan", "mgmt", "tech", "biz", "corp", "law"}
 ALL = "--all" in sys.argv
 for v in sorted(VOLS, key=lambda v: v["vol"]):
-    if not ALL and v.get("field") not in ONLY:
+    if not ALL and v.get("field") not in ONLY and v["vol"] < 2501:  # 2501番以降は、あとから追加した問題。分野に関係なく作る
         continue
     for q in sorted({q["ex"]: q for q in v["qs"]}.values(), key=lambda q: q["ex"]):
         tasks.append((v["vol"], q))
