@@ -135,14 +135,14 @@ function tile(title,desc,meta,href,resume){
   var b=el('div','btns');
   if(href){var a=el('a','btn primary','開く');a.href=href;b.appendChild(a);if(resume){var ra=el('a','btn','続きから');ra.href=resume.h;ra.title=resume.t;b.appendChild(ra);if(resume.t){var rt=el('p','meta','前回：'+resume.t);rt.style.flexBasis='100%';rt.style.margin='4px 0 0';b.appendChild(rt)}}}else{b.appendChild(el('span','meta','準備中'))}
   c.appendChild(b);return c}
-function random10(sid,fid){var h='#random-'+sid+(fid?'-'+fid:'');if(location.hash===h)startRandom(sid,fid);else location.hash=h}
-function startRandom(sid,fid){
-  var ids=[];VOLS.forEach(function(v){if((v.subj||'A')===sid&&(!fid||(v.field||'sec')===fid))v.qs.forEach(function(q){ids.push(q.id)})});
-  if(!ids.length)return home();
-  run(prepare(shuffle(ids).slice(0,10)),'test','random-'+sid+(fid?'-'+fid:''));
+function random10(sid,fid,nw){var h='#random'+(nw?'new':'')+'-'+sid+(fid?'-'+fid:'');if(location.hash===h)startRandom(sid,fid,nw);else location.hash=h}
+function startRandom(sid,fid,nw){
+  var ids=[],sn=nw?seenSet():null;VOLS.forEach(function(v){if((v.subj||'A')===sid&&(!fid||(v.field||'sec')===fid))v.qs.forEach(function(q){if(!nw||!sn[q.id])ids.push(q.id)})});
+  if(!ids.length){if(nw){alert('この分野の問題は、全部解いています。');location.hash=fid?'#field-'+sid+'-'+fid:'#subj-'+sid;return}return home()}
+  run(prepare(shuffle(ids).slice(0,10)),'test','random'+(nw?'new':'')+'-'+sid+(fid?'-'+fid:''));
 }
 function rParse(t){var p=String(t).split('-');return {sid:p[1],fid:p[2]||''}}
-function rLabel(t){var r=rParse(t),s=SUBJ.filter(function(x){return x.id===r.sid})[0],f=r.fid&&s?allFields(s).filter(function(x){return x.id===r.fid})[0]:null;return '科目'+r.sid+(f?'　'+f.name:'')}
+function rLabel(t){var r=rParse(t),s=SUBJ.filter(function(x){return x.id===r.sid})[0],f=r.fid&&s?allFields(s).filter(function(x){return x.id===r.fid})[0]:null;return '科目'+r.sid+(f?'　'+f.name:'')+(String(t).indexOf('randomnew')===0?'　未解答から':'')}
 function isRand(t){return typeof t==='string'&&t.indexOf('random')===0}
 
 /* ===== 学習のきろく（ホームの一番下）：日ごとの問題数・カレンダー・分野ごとの完成率 ===== */
@@ -152,9 +152,10 @@ function svJ(k,o){try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}}
 function ymd(d){return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
 function dayRec(h,k){return h[k]||{n:0,ok:0,s:0}}
 var SEENK='kihon_seen2';
-function seenSet(){var o=ldJ(SEENK,{}),d=ldJ(DNK,{});Object.keys(d).forEach(function(k){o[k]=1});try{load().forEach(function(k){o[k]=1});loadW().forEach(function(k){o[k]=1})}catch(e){}return o}
+function seenSet(){var o=ldJ(SEENK,{}),d=ldJ(DNK,{}),qq=ldJ('kihon_qstat2',{});Object.keys(d).forEach(function(k){o[k]=1});Object.keys(qq).forEach(function(k){if(qq[k]&&(qq[k][0]+qq[k][1])>0)o[k]=1});try{load().forEach(function(k){o[k]=1});loadW().forEach(function(k){o[k]=1})}catch(e){}return o}
 function fieldProg(sid,fid){var sn=seenSet(),dn3=ldJ(DNK,{}),n=0,t=0,ok=0;volsOf(sid,fid).forEach(function(v){v.qs.forEach(function(q){t++;if(sn[q.id])n++;if(dn3[q.id])ok++})});return {n:n,t:t,ok:ok}}
-function logAns(id,ok){var sv=ldJ(SEENK,{});if(!sv[id]){sv[id]=1;svJ(SEENK,sv)}var h=ldJ(HIK,{}),t=ymd(new Date()),r=h[t]||(h[t]={n:0,ok:0,s:0});r.n++;if(ok)r.ok++;svJ(HIK,h);if(ok){var d=ldJ(DNK,{});if(!d[id]){d[id]=1;svJ(DNK,d)}}}
+var QSK='kihon_qstat2';
+function logAns(id,ok){var qs=ldJ(QSK,{}),qa=qs[id]||(qs[id]=[0,0]);qa[ok?0:1]++;svJ(QSK,qs);var sv=ldJ(SEENK,{});if(!sv[id]){sv[id]=1;svJ(SEENK,sv)}var h=ldJ(HIK,{}),t=ymd(new Date()),r=h[t]||(h[t]={n:0,ok:0,s:0});r.n++;if(ok)r.ok++;svJ(HIK,h);if(ok){var d=ldJ(DNK,{});if(!d[id]){d[id]=1;svJ(DNK,d)}}}
 function logStudy(){var h=ldJ(HIK,{}),t=ymd(new Date()),r=h[t]||(h[t]={n:0,ok:0,s:0});r.s=(r.s||0)+1;svJ(HIK,h)}
 (function(){var st=document.createElement('style');st.textContent='.hs{margin-top:6px}.hs h3{font-size:16px;margin:18px 0 8px;color:var(--ink)}.hsum{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.hsum div{background:#eaf6f4;border-radius:12px;padding:10px 12px}.hsum b{display:block;font-size:24px;color:#14796e;line-height:1.2}.hsum span{font-size:13px;color:var(--sub)}.hmsg{background:#fff6e5;border-radius:12px;padding:10px 12px;font-weight:600;margin:12px 0 0}.hcalh{display:flex;align-items:center;justify-content:space-between;margin:6px 0}.hcalh button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:2px 12px;cursor:pointer}.hcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.hcal .w{font-size:12px;color:var(--sub)}.hcal .d{aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;background:#f1f3f7;color:#7a8494}.hcal .l1{background:#bfe9e3;color:#14524b}.hcal .l2{background:#79d0c5;color:#0d4a43}.hcal .l3{background:#1fa596;color:#fff}.hcal .l4{background:#14796e;color:#fff;font-weight:700}.hcal .t{outline:2px solid #e2566b}.hleg{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--sub);margin-top:6px;justify-content:flex-end}.hleg i{width:14px;height:14px;border-radius:4px;display:inline-block}.hbar{display:flex;align-items:flex-end;gap:8px;height:120px;margin-top:8px}.hbar div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--sub)}.hbar i{display:block;width:100%;background:#1fa596;border-radius:6px 6px 0 0;min-height:2px}.hbar em{font-style:normal;font-size:12px;color:var(--ink);margin-bottom:2px}.hf{margin:8px 0}.hf .t{display:flex;justify-content:space-between;font-size:14px;margin-bottom:3px}.hf .t span:last-child{color:var(--sub);font-size:13px}.hf .tr{height:12px;background:#e6eaf0;border-radius:99px;overflow:hidden}.hf .tr i{display:block;height:100%;background:linear-gradient(90deg,#1fa596,#4cc7b9);border-radius:99px}.hf.full .tr i{background:linear-gradient(90deg,#f5b335,#f28c28)}.hgrp{font-size:13px;font-weight:700;color:var(--sub);margin:14px 0 2px}'
 document.head.appendChild(st)})();
@@ -233,8 +234,8 @@ function subjPage(sid){
       if(vs.length){var a=el('a',0,f.name);a.href='#field-'+s.id+'-'+f.id;a.style.fontWeight='600';li.appendChild(a);var m=el('span','meta','問題集'+vs.length+'冊 ／ '+qCount(vs)+'問');m.style.marginLeft='auto';li.appendChild(m);
         li.style.flexWrap='wrap';li.style.alignItems='center';var pr=fieldProg(s.id,f.id),pc=pr.t?Math.round(pr.n*100/pr.t):0;
         var ln=el('div');ln.style.cssText='flex-basis:100%;display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap';
-        var pt=el('span','meta','解いた問題：'+pr.n+'問／'+pr.t+'問（正解済み '+pr.ok+'問）');ln.appendChild(pt);
-        var rb=el('a','btn','ランダム10問');rb.href='#random-'+s.id+'-'+f.id;rb.style.cssText='padding:5px 12px;font-size:14px;margin-left:auto';ln.appendChild(rb);li.appendChild(ln);
+        var pt=el('span','meta','解いた問題：'+pr.n+'問／'+pr.t+'問（正解済み '+pr.ok+'問）　まだ解いていない：'+(pr.t-pr.n)+'問');ln.appendChild(pt);
+        var rb=el('a','btn','ランダム10問');rb.href='#random-'+s.id+'-'+f.id;rb.style.cssText='padding:5px 12px;font-size:14px;margin-left:auto';ln.appendChild(rb);var nb2=el('a','btn','未解答から10問');nb2.href='#randomnew-'+s.id+'-'+f.id;nb2.style.cssText='padding:5px 12px;font-size:14px';ln.appendChild(nb2);li.appendChild(ln);
         var bw=el('div');bw.style.cssText='flex-basis:100%;height:6px;background:#e3ecea;border-radius:3px;margin-top:6px;overflow:hidden';var bi=el('div');bi.style.cssText='height:100%;background:#1FA596;width:'+pc+'%';bw.appendChild(bi);li.appendChild(bw)}
       else{li.appendChild(el('span',0,f.name));var m2=el('span','meta','準備中');m2.style.marginLeft='auto';li.appendChild(m2)}
       ul.appendChild(li)});
@@ -247,8 +248,8 @@ function fieldPage(sid,fid){
   app.appendChild(crumb([['ホーム','#top'],[s.name,'#subj-'+s.id],[f.name]]));
   app.appendChild(el('h1',0,s.name+'　'+f.name));
   app.appendChild(el('p','lead','資料で学ぶ → テストで確認 → 間違えた問題は苦手ボックスで復習。'));
-  (function(){var pr=fieldProg(sid,fid),rc=el('div','card');rc.appendChild(el('p','meta','解いた問題：'+pr.n+'問／'+pr.t+'問（正解済み '+pr.ok+'問）'));
-    var rw=el('div','btns'),rb=el('a','btn primary','この分野のランダム10問');rb.href='#random-'+sid+'-'+fid;rw.appendChild(rb);rc.appendChild(rw);app.appendChild(rc)})();
+  (function(){var pr=fieldProg(sid,fid),rc=el('div','card');rc.appendChild(el('p','meta','解いた問題：'+pr.n+'問／'+pr.t+'問（正解済み '+pr.ok+'問）　まだ解いていない：'+(pr.t-pr.n)+'問'));
+    var rw=el('div','btns'),rb=el('a','btn primary','この分野のランダム10問');rb.href='#random-'+sid+'-'+fid;rw.appendChild(rb);var nb3=el('a','btn','未解答から10問');nb3.href='#randomnew-'+sid+'-'+fid;rw.appendChild(nb3);rc.appendChild(rw);app.appendChild(rc)})();
   volsOf(sid,fid).forEach(function(v){
     var c=el('div','card');
     c.appendChild(el('span','badge','第'+dn(v.vol)+'巻'));c.appendChild(starBox(v.vol,starsOf(v.vol)));
@@ -267,6 +268,14 @@ function fieldPage(sid,fid){
     [['1. 学習資料を読む','#study-'+v.vol,1],['2. テストを受ける','#test-'+v.vol,0],['3. 苦手ボックス（'+volIds(loadW(),v.vol).length+'問）','#weak-'+v.vol,0]].forEach(function(x){var a=el('a','btn'+(x[2]?' primary':''),x[0]);a.href=x[1];b.appendChild(a)});}
     c.appendChild(b);app.appendChild(c);
   });
+  (function(){var vs=volsOf(sid,fid);if(!vs.length)return;var c=el('div','card');c.appendChild(el('h2',0,'問題ごとの記録（正答率・正解・不正解）'));
+    (function(){var SN=seenSet(),tot=0,box=el('div','unl');vs.forEach(function(v){var P=partsOf(v),first=true;v.qs.slice().sort(function(a,b){return a.ex-b.ex}).forEach(function(q){if(SN[q.id])return;tot++;
+      if(first){box.appendChild(el('div','vh','第'+dn(v.vol)+'巻　'+v.title));first=false}
+      var pi=0;P.forEach(function(g,i){if(g.indexOf(q)>=0)pi=i});var a=el('a',0,'未　'+q.ex+'. '+String(q.q||'').replace(/\s+/g,' ').slice(0,34));a.href='#study-'+v.vol+(P.length>1?'-'+(pi+1):'');box.appendChild(a)});});
+      var d=document.createElement('details'),sm=document.createElement('summary');sm.textContent='まだ解いていない問題（'+tot+'問）';d.appendChild(sm);
+      if(tot)d.appendChild(box);else d.appendChild(el('p','meta','この分野の問題は、全部解いています。'));d.open=tot>0&&tot<=15;c.appendChild(d)})();
+    vs.forEach(function(v){var d=document.createElement('details'),sm=document.createElement('summary');sm.textContent='第'+dn(v.vol)+'巻　'+v.title+'（'+v.qs.length+'問）';d.appendChild(sm);d.appendChild(qStatsRows(v.qs));c.appendChild(d)});
+    c.appendChild(el('p','meta',QNOTE));app.appendChild(c)})();
 }
 var SKEY='kihon_stars',smem={};
 function loadS(){try{var v=localStorage.getItem(SKEY);if(v)return JSON.parse(v)}catch(e){}return smem}
@@ -286,6 +295,20 @@ function partsOf(v){var a=v.qs.slice().sort(function(x,y){return x.ex-y.ex});if(
 function volIds(a,n){return a.filter(function(id){return Q[id]&&Q[id].vol===n})}
 function volOf(n){for(var i=0;i<VOLS.length;i++)if(VOLS[i].vol===n)return VOLS[i];return null}
 /* ---------- 学習 ---------- */
+/* ===== 問題ごとの記録（正答率・正解した回数・間違えた回数） ===== */
+(function(){var st=document.createElement('style');st.textContent='.qst{margin-top:8px}.qst .qr{display:grid;grid-template-columns:1fr 64px 52px 52px;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid #e3ecea;font-size:14px}.qst .qh{font-weight:700;color:#14796e;font-size:13px}.qst .qr span:nth-child(n+2){text-align:right}.qst .low{color:#c0392b;font-weight:700}.qst .qt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qst details{margin-top:8px}.qst summary{cursor:pointer;font-weight:600;padding:6px 0}.newb{background:#ffe9c7;color:#a56200;border-radius:6px;padding:1px 6px;margin-right:6px;font-size:12px}.unl a{display:block;padding:6px 0;border-bottom:1px solid #e3ecea;font-size:14px;text-decoration:none;color:inherit}.unl .vh{font-weight:700;color:#14796e;margin-top:8px;font-size:13px}';document.head.appendChild(st)})();
+function qStatsRows(qs){
+  var S=ldJ(QSK,{}),SN=seenSet(),box=el('div','qst'),h=el('div','qr qh');['問題','正答率','正解','不正解'].forEach(function(t){h.appendChild(el('span',0,t))});box.appendChild(h);
+  var tO=0,tN=0;
+  qs.slice().sort(function(a,b){return a.ex-b.ex}).forEach(function(q){
+    var a=S[q.id]||[0,0],o=a[0],n=a[1],t=o+n,r=el('div','qr');tO+=o;tN+=n;
+    var nm=el('span','qt');if(!SN[q.id])nm.appendChild(el('b','newb','未'));nm.appendChild(document.createTextNode(q.ex+'. '+String(q.q||'').replace(/\s+/g,' ').slice(0,28)));nm.title=String(q.q||'').slice(0,120);r.appendChild(nm);
+    var pc=t?Math.round(o*100/t):null,pe=el('span',pc!==null&&pc<60?'low':0,pc===null?'—':pc+'%');r.appendChild(pe);
+    r.appendChild(el('span',0,t?o+'回':'—'));r.appendChild(el('span',n?'low':0,t?n+'回':'—'));box.appendChild(r)});
+  var f=el('div','qr qh'),T=tO+tN;f.appendChild(el('span',0,'合計'));f.appendChild(el('span',0,T?Math.round(tO*100/T)+'%':'—'));f.appendChild(el('span',0,T?tO+'回':'—'));f.appendChild(el('span',0,T?tN+'回':'—'));box.appendChild(f);
+  return box}
+var QNOTE='「未」は、まだ解いていない問題です。正答率が60％より低い問題は、赤で表示します。この記録は、機能を追加した日から数えています（それ以前の分は、回数がわかりません）。';
+function qStatsCard(title,qs){var c=el('div','card');c.appendChild(el('h2',0,title));c.appendChild(qStatsRows(qs));c.appendChild(el('p','meta',QNOTE));return c}
 function study(n,p){logStudy();
   var v=volOf(n);if(!v)return home();
   var P=partsOf(v),pi=(p&&P.length>1&&p<=P.length)?p-1:-1,lab=pi>=0?CN[pi]:'';
@@ -307,6 +330,7 @@ function study(n,p){logStudy();
   var a=el('a','btn primary',lab?lab+'のテストへ進む':'テストへ進む');a.href='#test-'+v.vol+(pi>=0?'-'+(pi+1):'');var w=el('div','btns');w.appendChild(a);
   if(pi>=0&&pi<P.length-1){var nx=el('a','btn','次の資料 '+CN[pi+1]);nx.href='#study-'+v.vol+'-'+(pi+2);w.appendChild(nx)}
   app.appendChild(w);
+  app.appendChild(qStatsCard('この資料の問題ごとの記録',pi>=0?P[pi]:v.qs));
 }
 /* ---------- 出題（テスト・復習 共通） ---------- */
 function run(items,mode,title,part){
@@ -369,7 +393,7 @@ function run(items,mode,title,part){
       var li=el('li');li.appendChild(el('b',firstTry[k]?'o':'x',firstTry[k]?'○':'×'));li.appendChild(el('span',0,qLabel(Q[k])+'　'+qShort(Q[k])));ul.appendChild(li)});
     c.appendChild(ul);
     var w=el('div','btns'),a=el('a','btn primary',isRand(title)?(rParse(title).fid?'分野へ戻る':'ホームへ'):'目次へ');a.href=isRand(title)?(rParse(title).fid?'#field-'+rParse(title).sid+'-'+rParse(title).fid:'#top'):fieldHref(parseInt(title,10));w.appendChild(a);
-    if(mode==='test'){var r=el('button','btn',isRand(title)?'もう10問':'もう一度テスト');r.onclick=function(){if(isRand(title))random10(rParse(title).sid,rParse(title).fid);else test(parseInt(title,10),part)};w.appendChild(r);
+    if(mode==='test'){var r=el('button','btn',isRand(title)?'もう10問':'もう一度テスト');r.onclick=function(){if(isRand(title))random10(rParse(title).sid,rParse(title).fid,String(title).indexOf('randomnew')===0);else test(parseInt(title,10),part)};w.appendChild(r);
       if(part){var vp=volOf(parseInt(title,10));if(vp&&part<partsOf(vp).length){var nt=el('a','btn primary','次のセット '+CN[part]);nt.href='#test-'+vp.vol+'-'+(part+1);w.insertBefore(nt,w.firstChild)}}}
     if(!isRand(title)){var cv=volOf(parseInt(title,10));
       if(cv){
@@ -432,9 +456,9 @@ function trackLast(h,m,mf,ms){try{
 }catch(e){}}
 function allFieldName(v){var sx=SUBJ.filter(function(x){return x.id===(v.subj||'A')})[0],f=sx&&allFields(sx).filter(function(x){return x.id===(v.field||'sec')})[0];return f?f.name:''}
 function route2(){
-  var h=(location.hash||'#top').slice(1),m=/^(study|test|review|weak)-(\d+)(?:-(\d+))?$/.exec(h),ms=/^subj-([AB])$/.exec(h),mf=/^field-([AB])-(\w+)$/.exec(h),mr=/^random-([AB])(?:-(\w+))?$/.exec(h);
+  var h=(location.hash||'#top').slice(1),m=/^(study|test|review|weak)-(\d+)(?:-(\d+))?$/.exec(h),ms=/^subj-([AB])$/.exec(h),mf=/^field-([AB])-(\w+)$/.exec(h),mr=/^random(new)?-([AB])(?:-(\w+))?$/.exec(h);
   countNav();trackLast(h,m,mf,ms);
-  if(mr)return startRandom(mr[1],mr[2]);
+  if(mr)return startRandom(mr[2],mr[3],!!mr[1]);
   if(ms)return subjPage(ms[1]);
   if(mf)return fieldPage(mf[1],mf[2]);
   var n=m&&parseInt(m[2],10);
@@ -495,3 +519,5 @@ window.addEventListener('pagehide',function(){try{stopSpeak()}catch(e){}try{bgmS
 window.addEventListener('hashchange',route);route();
 })();
 (function(){var f=document.querySelector('footer');if(f)f.innerHTML=f.innerHTML.replace('間違えた問題だけ復習','間違えた問題は苦手ボックスへ')})();
+/* アプリとして使うための準備（ホーム画面に追加／オフラインでも開ける） */
+try{if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}}catch(e){}
