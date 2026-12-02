@@ -472,7 +472,7 @@ var COMMON=[
  {k:'mem',l:'習ったことを、覚えていられると思う（定着度）',t:'s5'},
  {k:'load',l:'勉強が大変だと感じる（負担感）',t:'s5'},
  {k:'focus',l:'勉強に集中できている',t:'s5'},
- {k:'test',l:'直近のテストの点数（0〜100点）',t:'test'}];
+ {k:'test',l:'直近のテストの点数（1000点満点中・0〜1000点）',t:'test'}];
 var PRE=[{k:'grade',l:'学年・身分',t:'sel',o:['大学1年','大学2年','大学3年','大学4年','大学院','専門・高専','高校生','社会人','その他']}].concat(COMMON);
 var POST=COMMON.concat([
  {k:'time',l:'新しい勉強法を取り入れて、前より勉強の時間はどうなりましたか',t:'sel',o:['減った','変わらない','増えた']},
@@ -486,8 +486,8 @@ function buildForm(fields,prev){
     var sty='width:100%;padding:10px;font-size:16px;box-sizing:border-box';
     if(f.t==='sel'||f.t==='s5'){inp=document.createElement('select');inp.style.cssText=sty;var o0=document.createElement('option');o0.value='';o0.textContent='選んでください';inp.appendChild(o0);(f.o||S5).forEach(function(t){var o=document.createElement('option');o.value=t;o.textContent=t;inp.appendChild(o)});d.appendChild(inp);get=function(){return inp.value||null}}
     else if(f.t==='num'){inp=document.createElement('input');inp.type='number';inp.min='0';inp.step='0.5';inp.inputMode='decimal';inp.style.cssText=sty;d.appendChild(inp);get=function(){return inp.value!==''&&+inp.value>=0?inp.value:null}}
-    else if(f.t==='test'){inp=document.createElement('input');inp.type='number';inp.min='0';inp.max='100';inp.inputMode='numeric';inp.style.cssText=sty;d.appendChild(inp);var lb=el('label');lb.style.cssText='display:block;margin-top:6px';var cb=document.createElement('input');cb.type='checkbox';lb.appendChild(cb);lb.appendChild(document.createTextNode(' テストを受けていない・覚えていない'));d.appendChild(lb);
-      get=function(){if(cb.checked)return 'なし';return inp.value!==''&&+inp.value>=0&&+inp.value<=100?inp.value:null}}
+    else if(f.t==='test'){inp=document.createElement('input');inp.type='number';inp.min='0';inp.max='1000';inp.inputMode='numeric';inp.style.cssText=sty;d.appendChild(inp);var lb=el('label');lb.style.cssText='display:block;margin-top:6px';var cb=document.createElement('input');cb.type='checkbox';lb.appendChild(cb);lb.appendChild(document.createTextNode(' テストを受けていない・覚えていない'));d.appendChild(lb);
+      get=function(){if(cb.checked)return 'なし';return inp.value!==''&&+inp.value>=0&&+inp.value<=1000?inp.value:null}}
     else{inp=document.createElement('textarea');inp.rows=3;inp.style.cssText=sty;d.appendChild(inp);get=function(){return inp.value.trim()||(f.opt?'（無回答）':null)}}
     gets.push(get);box.appendChild(d)});
   return {node:box,get:function(){var r=[];for(var i=0;i<gets.length;i++){var v=gets[i]();if(v==null)return null;r.push(v)}return r},obj:function(){var o={};for(var i=0;i<gets.length;i++){var v=gets[i]();if(v!=null)o[fields[i].k]=v}return o}}}
