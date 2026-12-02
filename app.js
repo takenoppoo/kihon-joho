@@ -54,7 +54,7 @@ var spdSel=document.getElementById('spd');
 if(spdSel){spdSel.value=String(speed);spdSel.onchange=function(){speed=parseFloat(spdSel.value)||1;try{localStorage.setItem('kihon_speed',String(speed))}catch(e){}if(audio)audio.playbackRate=speed}}
 try{fetch('audio/manifest.json').then(function(r){return r.ok?r.json():{}}).then(function(m){manifest=m||{}}).catch(function(){})}catch(e){}
 function endPlay(btn){if(playing===btn){btn.classList.remove('on');btn.textContent=btn.dataset.lbl;playing=null}}
-function speak(btn,text,file){
+function speak(btn,text,file){try{shareEv('audio',file||'')}catch(e){}
   if(playing===btn){stopSpeak();return}
   stopSpeak();playing=btn;btn.classList.add('on');
   if(file&&manifest[file]){
@@ -157,9 +157,9 @@ var SEENK='kihon_seen2';
 function seenSet(){var o=ldJ(SEENK,{}),d=ldJ(DNK,{}),qq=ldJ('kihon_qstat2',{});Object.keys(d).forEach(function(k){o[k]=1});Object.keys(qq).forEach(function(k){if(qq[k]&&(qq[k][0]+qq[k][1])>0)o[k]=1});try{load().forEach(function(k){o[k]=1});loadW().forEach(function(k){o[k]=1})}catch(e){}return o}
 function fieldProg(sid,fid){var sn=seenSet(),dn3=ldJ(DNK,{}),n=0,t=0,ok=0;volsOf(sid,fid).forEach(function(v){v.qs.forEach(function(q){t++;if(sn[q.id])n++;if(dn3[q.id])ok++})});return {n:n,t:t,ok:ok}}
 var QSK='kihon_qstat2';
-function logAns(id,ok){var qs=ldJ(QSK,{}),qa=qs[id]||(qs[id]=[0,0]);qa[ok?0:1]++;svJ(QSK,qs);var sv=ldJ(SEENK,{});if(!sv[id]){sv[id]=1;svJ(SEENK,sv)}var h=ldJ(HIK,{}),t=ymd(new Date()),r=h[t]||(h[t]={n:0,ok:0,s:0});r.n++;if(ok)r.ok++;svJ(HIK,h);if(ok){var d=ldJ(DNK,{});if(!d[id]){d[id]=1;svJ(DNK,d)}}}
+function logAns(id,ok){try{shareSend(id,ok)}catch(e){}var qs=ldJ(QSK,{}),qa=qs[id]||(qs[id]=[0,0]);qa[ok?0:1]++;svJ(QSK,qs);var sv=ldJ(SEENK,{});if(!sv[id]){sv[id]=1;svJ(SEENK,sv)}var h=ldJ(HIK,{}),t=ymd(new Date()),r=h[t]||(h[t]={n:0,ok:0,s:0});r.n++;if(ok)r.ok++;svJ(HIK,h);if(ok){var d=ldJ(DNK,{});if(!d[id]){d[id]=1;svJ(DNK,d)}}}
 function logStudy(){var h=ldJ(HIK,{}),t=ymd(new Date()),r=h[t]||(h[t]={n:0,ok:0,s:0});r.s=(r.s||0)+1;svJ(HIK,h)}
-(function(){var st=document.createElement('style');st.textContent='.hs{margin-top:6px}.hs h3{font-size:16px;margin:18px 0 8px;color:var(--ink)}.hsum{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.hsum div{background:#eaf6f4;border-radius:12px;padding:10px 12px}.hsum b{display:block;font-size:24px;color:#14796e;line-height:1.2}.hsum span{font-size:13px;color:var(--sub)}.hmsg{background:#fff6e5;border-radius:12px;padding:10px 12px;font-weight:600;margin:12px 0 0}.hcalh{display:flex;align-items:center;justify-content:space-between;margin:6px 0}.hcalh button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:2px 12px;cursor:pointer}.hcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.hcal .w{font-size:12px;color:var(--sub)}.hcal .d{aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;background:#f1f3f7;color:#7a8494}.hcal .l1{background:#bfe9e3;color:#14524b}.hcal .l2{background:#79d0c5;color:#0d4a43}.hcal .l3{background:#1fa596;color:#fff}.hcal .l4{background:#14796e;color:#fff;font-weight:700}.hcal .t{outline:2px solid #e2566b}.hleg{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--sub);margin-top:6px;justify-content:flex-end}.hleg i{width:14px;height:14px;border-radius:4px;display:inline-block}.hbar{display:flex;align-items:flex-end;gap:8px;height:120px;margin-top:8px}.hbar div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--sub)}.hbar i{display:block;width:100%;background:#1fa596;border-radius:6px 6px 0 0;min-height:2px}.hbar em{font-style:normal;font-size:12px;color:var(--ink);margin-bottom:2px}.hf{margin:8px 0}.hf .t{display:flex;justify-content:space-between;font-size:14px;margin-bottom:3px}.hf .t span:last-child{color:var(--sub);font-size:13px}.hf .tr{height:12px;background:#e6eaf0;border-radius:99px;overflow:hidden}.hf .tr i{display:block;height:100%;background:linear-gradient(90deg,#1fa596,#4cc7b9);border-radius:99px}.hf.full .tr i{background:linear-gradient(90deg,#f5b335,#f28c28)}.hgrp{font-size:13px;font-weight:700;color:var(--sub);margin:14px 0 2px}'
+(function(){var st=document.createElement('style');st.textContent='.hs{margin-top:6px}.hs h3{font-size:16px;margin:18px 0 8px;color:var(--ink)}.hsum{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.hsum div{background:#eaf6f4;border-radius:12px;padding:10px 12px}.hsum b{display:block;font-size:24px;color:#14796e;line-height:1.2}.hsum span{font-size:13px;color:var(--sub)}.hmsg{background:#fff6e5;border-radius:12px;padding:10px 12px;font-weight:600;margin:12px 0 0}.hcalh{display:flex;align-items:center;justify-content:space-between;margin:6px 0}.hcalh button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:2px 12px;cursor:pointer}.hcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.hcal .w{font-size:12px;color:var(--sub)}.hcal .d{aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;background:#f1f3f7;color:#7a8494}.hcal .l1{background:#bfe9e3;color:#14524b}.hcal .l2{background:#79d0c5;color:#0d4a43}.hcal .l3{background:#1fa596;color:#fff}.hcal .l4{background:#14796e;color:#fff;font-weight:700}.hcal .t{outline:2px solid #e2566b}.hleg{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--sub);margin-top:6px;justify-content:flex-end}.hleg i{width:14px;height:14px;border-radius:4px;display:inline-block}.hbar{display:flex;align-items:flex-end;gap:8px;height:120px;margin-top:8px}.hbar div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--sub)}.hbar i{display:block;width:100%;background:#1fa596;border-radius:6px 6px 0 0;min-height:2px}.hbar em{font-style:normal;font-size:12px;color:var(--ink);margin-bottom:2px}.hf{margin:8px 0}.hf .t{display:flex;justify-content:space-between;font-size:14px;margin-bottom:3px}.hf .t span:last-child{color:var(--sub);font-size:13px}.hf .tr{height:12px;background:#e6eaf0;border-radius:99px;overflow:hidden}.hf .tr i{display:block;height:100%;background:linear-gradient(90deg,#1fa596,#4cc7b9);border-radius:99px}.hf.full .tr i{background:linear-gradient(90deg,#f5b335,#f28c28)}.hgrp{font-size:13px;font-weight:700;color:var(--sub);margin:14px 0 2px}'
 document.head.appendChild(st)})();
 function historyCard(){
   var h=ldJ(HIK,{}),dn2=ldJ(DNK,{}),now=new Date(),today=ymd(now);
@@ -209,6 +209,7 @@ function home(){
   app.appendChild(el('p','lead','科目を選んで、分野、問題集の順に進みます。'));
   (function(){var hb=el('a','btn primary','📘 このサイトの使い方（PDF）');hb.href='howto.pdf';hb.target='_blank';hb.rel='noopener';var hw=el('div','btns');hw.style.marginBottom='12px';hw.appendChild(hb);app.appendChild(hw)})();
   (function(){var L=lastAny();if(!L)return;var rc=el('div','card');rc.appendChild(el('h2',0,'続きをする'));rc.appendChild(el('p','meta','前回：科目'+L.s+'　'+L.t));var rw=el('div','btns'),ra=el('a','btn primary','前回の続きから');ra.href=L.h;rw.appendChild(ra);rc.appendChild(rw);app.appendChild(rc)})();
+  (function(){var sb=el('a','btn','👤 登録情報');sb.href='#share';var sw=el('div','btns');sw.style.marginBottom='12px';sw.appendChild(sb);app.appendChild(sw)})();
   SUBJ.forEach(function(s){
     var n=0,vs=0;allFields(s).forEach(function(f){var x=volsOf(s.id,f.id);n+=qCount(x);vs+=x.length});
     app.appendChild(tile(s.name,s.desc,vs?('問題集'+vs+'冊 ／ '+n+'問'):'',s.id==='B'||vs?'#subj-'+s.id:'',lastOf(s.id)));
@@ -457,9 +458,125 @@ function trackLast(h,m,mf,ms){try{
   else if(mf){var sx=SUBJ.filter(function(x){return x.id===mf[1]})[0],f=sx&&allFields(sx).filter(function(x){return x.id===mf[2]})[0];if(f)saveLast(mf[1],'#'+h,f.name+'　（問題集の一覧）')}
 }catch(e){}}
 function allFieldName(v){var sx=SUBJ.filter(function(x){return x.id===(v.subj||'A')})[0],f=sx&&allFields(sx).filter(function(x){return x.id===(v.field||'sec')})[0];return f?f.name:''}
+
+var SHK='kihon_share';
+function shareCfg(){return ldJ(SHK,{})}
+function shareSend(id,ok){var c=shareCfg(),u=window.SYNC_URL;if(!c.uid||!u)return;var q=Q[id]||{};
+  fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({type:'ans',uid:c.uid,name:c.name,qid:id,ok:ok?1:0,src:q.src||'',bgm:bgmOn?1:0,sfx:sfxOn?1:0,spd:speed,t:new Date().toISOString()})}).catch(function(){})}
+function shareEv(ev,val){var c=shareCfg(),u=window.SYNC_URL;if(!c.uid||!u)return;fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({type:'ev',uid:c.uid,name:c.name,ev:ev,val:val,bgm:bgmOn?1:0,sfx:sfxOn?1:0,spd:speed,t:new Date().toISOString()})}).catch(function(){})}
+function sha(t){var i=t.indexOf(':'),name=t.slice(0,i),pw=t.slice(i+1),E=new TextEncoder();return crypto.subtle.importKey('raw',E.encode(pw),'PBKDF2',false,['deriveBits']).then(function(k){return crypto.subtle.deriveBits({name:'PBKDF2',salt:E.encode('kihon-v1:'+name),iterations:150000,hash:'SHA-256'},k,256)}).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')})}
+function pwOk(p){return p.length>=8&&/[A-Za-z]/.test(p)&&/\d/.test(p)}
+var S5=['1 まったくそう思わない','2','3','4','5 とてもそう思う'];
+var COMMON=[
+ {k:'h',l:'1週間の勉強時間（時間。例：3.5）',t:'num'},
+ {k:'mem',l:'習ったことを、覚えていられると思う（定着度）',t:'s5'},
+ {k:'load',l:'勉強が大変だと感じる（負担感）',t:'s5'},
+ {k:'focus',l:'勉強に集中できている',t:'s5'},
+ {k:'test',l:'直近のテストの点数（0〜100点）',t:'test'}];
+var PRE=[{k:'grade',l:'学年・身分',t:'sel',o:['大学1年','大学2年','大学3年','大学4年','大学院','専門・高専','高校生','社会人','その他']}].concat(COMMON);
+var POST=COMMON.concat([
+ {k:'time',l:'新しい勉強法を取り入れて、前より勉強の時間はどうなりましたか',t:'sel',o:['減った','変わらない','増えた']},
+ {k:'eff',l:'前より効率が上がったと感じる',t:'s5'},
+ {k:'why',l:'効率が上がったと思う理由（自由記述）',t:'text',opt:1},
+ {k:'cont',l:'このサイトでの勉強を続けたい',t:'s5'},
+ {k:'prob',l:'困ったこと、改善してほしい点（自由記述）',t:'text',opt:1}]);
+function buildForm(fields,prev){
+  var box=el('div'),gets=[];
+  fields.forEach(function(f,i){var d=el('div');d.style.margin='14px 0';d.appendChild(el('div','meta',(i+1)+'. '+f.l));if(prev&&prev[f.k]!=null&&f.t!=='text'){var ph=el('div','meta','前回の答え：'+prev[f.k]);ph.style.color='#1FA596';d.appendChild(ph)}var inp,get;
+    var sty='width:100%;padding:10px;font-size:16px;box-sizing:border-box';
+    if(f.t==='sel'||f.t==='s5'){inp=document.createElement('select');inp.style.cssText=sty;var o0=document.createElement('option');o0.value='';o0.textContent='選んでください';inp.appendChild(o0);(f.o||S5).forEach(function(t){var o=document.createElement('option');o.value=t;o.textContent=t;inp.appendChild(o)});d.appendChild(inp);get=function(){return inp.value||null}}
+    else if(f.t==='num'){inp=document.createElement('input');inp.type='number';inp.min='0';inp.step='0.5';inp.inputMode='decimal';inp.style.cssText=sty;d.appendChild(inp);get=function(){return inp.value!==''&&+inp.value>=0?inp.value:null}}
+    else if(f.t==='test'){inp=document.createElement('input');inp.type='number';inp.min='0';inp.max='100';inp.inputMode='numeric';inp.style.cssText=sty;d.appendChild(inp);var lb=el('label');lb.style.cssText='display:block;margin-top:6px';var cb=document.createElement('input');cb.type='checkbox';lb.appendChild(cb);lb.appendChild(document.createTextNode(' テストを受けていない・覚えていない'));d.appendChild(lb);
+      get=function(){if(cb.checked)return 'なし';return inp.value!==''&&+inp.value>=0&&+inp.value<=100?inp.value:null}}
+    else{inp=document.createElement('textarea');inp.rows=3;inp.style.cssText=sty;d.appendChild(inp);get=function(){return inp.value.trim()||(f.opt?'（無回答）':null)}}
+    gets.push(get);box.appendChild(d)});
+  return {node:box,get:function(){var r=[];for(var i=0;i<gets.length;i++){var v=gets[i]();if(v==null)return null;r.push(v)}return r},obj:function(){var o={};for(var i=0;i<gets.length;i++){var v=gets[i]();if(v!=null)o[fields[i].k]=v}return o}}}
+function authCall(body,done,fail){
+  if(!window.SYNC_URL){done({ok:1,uid:'local-'+Math.random().toString(36).slice(2,10)});return}
+  fetch(window.SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(done).catch(fail)}
+function tabs(mode){var w=el('div','btns');w.style.marginBottom='12px';[['reg','新規登録'],['login','ログイン']].forEach(function(t){var a=el('button','btn'+(mode===t[0]?' primary':''),t[1]);a.onclick=function(){regPage(t[0])};w.appendChild(a)});return w}
+function loginForm(){
+  clear();app.appendChild(el('h1',0,'ログイン'));app.appendChild(tabs('login'));
+  var c=el('div','card');c.appendChild(el('p','meta','登録したニックネームとパスワードを入れてください（別の端末で続けるときもここです）。'));
+  var nm=document.createElement('input');nm.type='text';nm.maxLength=20;nm.placeholder='ニックネーム';
+  var pn=document.createElement('input');pn.type='password';pn.autocomplete='current-password';pn.placeholder='パスワード（8文字以上・英字と数字を含む）';
+  [nm,pn].forEach(function(x){x.style.cssText='width:100%;padding:10px;font-size:16px;margin:6px 0;box-sizing:border-box';c.appendChild(x)});
+  var st=el('p','meta','');var b=el('button','btn primary','ログイン');
+  b.onclick=function(){var name=nm.value.trim(),pin=pn.value;if(!name||!pin){st.textContent='ニックネームとパスワードを入れてください';return}
+    b.disabled=true;st.textContent='確認中…';
+    sha(name+':'+pin).then(function(h){authCall({type:'login',name:name,pin:h,t:new Date().toISOString()},function(j){
+      if(j&&j.ok){svJ(SHK,{uid:j.uid,name:name,last:j.last||new Date().toISOString()});noteLogin();location.hash='#top';route2()}
+      else{st.textContent=(j&&j.err==='locked')?'間違いが続いたため、10分間ログインできません':'ニックネームかパスワードが違います';b.disabled=false}},function(){st.textContent='通信できませんでした。もう一度。';b.disabled=false})})};
+  var w=el('div','btns');w.appendChild(b);c.appendChild(w);c.appendChild(st);app.appendChild(c)}
+function regPage(mode){
+  if(mode==='login')return loginForm();
+  clear();app.appendChild(el('h1',0,'新規登録（1分で終わります）'));app.appendChild(tabs('reg'));
+  var c=el('div','card');
+  c.appendChild(el('p',0,'このサイトは、大学での学習研究のために、解いた問題の記録（問題番号・正解か不正解か・日時）を集めています。本名やメールアドレスは集めません。'));
+  if(!window.SYNC_URL)c.appendChild(el('p','meta','【試作】送信先が未設定なので、登録はこの端末の中だけに保存されます。'));c.appendChild(el('p','meta','ニックネームは1人1つです。同じ名前はほかの人が使えません。別の端末で続けるときは、同じニックネームとパスワードを入れてください。'));
+  var nm=document.createElement('input');nm.type='text';nm.maxLength=20;nm.placeholder='ニックネーム（1人1つ）';
+  var pn=document.createElement('input');pn.type='password';pn.autocomplete='new-password';pn.placeholder='パスワード（8文字以上・英字と数字を含む）';
+  [nm,pn].forEach(function(x){x.style.cssText='width:100%;padding:10px;font-size:16px;margin:6px 0;box-sizing:border-box';c.appendChild(x)});
+  var F=buildForm(PRE);c.appendChild(F.node);
+
+  var lb=el('label');lb.style.cssText='display:block;margin:12px 0';var cb=document.createElement('input');cb.type='checkbox';lb.appendChild(cb);lb.appendChild(document.createTextNode(' 研究のために記録を使うことに同意します'));c.appendChild(lb);
+  var st=el('p','meta','');var b=el('button','btn primary','はじめる');
+  b.onclick=function(){var name=nm.value.trim(),pin=pn.value;
+    if(!name){st.textContent='ニックネームを入れてください';return}
+    if(!pwOk(pin)){st.textContent='パスワードは8文字以上で、英字と数字を両方入れてください';return}
+    var sv=F.get();if(!sv){st.textContent='アンケートに全部答えてください（点数は数字、なければ「受けていない」にチェック）';return}
+    if(!cb.checked){st.textContent='同意にチェックしてください';return}
+    b.disabled=true;st.textContent='登録中…';
+    sha(name+':'+pin).then(function(h){
+      authCall({type:'reg',name:name,pin:h,survey:sv,t:new Date().toISOString()},function(j){
+        if(j&&j.ok){var t0=new Date().toISOString();svJ(SHK,{uid:j.uid,name:name,last:j.last||t0,lastAns:F.obj(),sdays:[ymd2(new Date())]});noteLogin();location.hash='#top';route2()}
+        else{st.textContent=(j&&j.err==='locked')?'間違いが続いたため、10分間使えません':(j&&j.err==='used')?'そのニックネームは使われています（パスワードが違います）。別の名前にしてください':'登録できませんでした';b.disabled=false}},function(){st.textContent='通信できませんでした。電波を確認してもう一度。';b.disabled=false})
+    })};
+  var w=el('div','btns');w.appendChild(b);c.appendChild(w);c.appendChild(st);app.appendChild(c)}
+var WEEKMS=7*24*3600*1000;
+var SKEW=0;
+function weekDue(){var c=shareCfg();if(!c.uid)return false;var t=Date.parse(c.last||'');if(!t){c.last=new Date().toISOString();svJ(SHK,c);return false}return Date.now()+SKEW-t>=WEEKMS}
+function syncStatus(){var c=shareCfg();if(!c.uid||!window.SYNC_URL)return;
+  authCall({type:'status',uid:c.uid},function(j){if(j&&j.ok){SKEW=Date.parse(j.now)-Date.now();if(j.last){var c2=shareCfg();c2.last=j.last;svJ(SHK,c2)}route2()}},function(){})}
+
+var WEEKLY=COMMON.concat([
+ {k:'chg',l:'全体として、前回と比べて調子はどう変わりましたか',t:'sel',o:['大きく下がった','少し下がった','変わらない','少し上がった','大きく上がった']},
+ {k:'tchg',l:'前回と比べて、勉強時間はどう変わりましたか',t:'sel',o:['減った','変わらない','増えた']},
+ {k:'wwhy',l:'そう感じた理由（自由記述）',t:'text',opt:1}]);
+function weeklyPage(){
+  clear();app.appendChild(el('h1',0,'今週のふりかえり（1週間に1回）'));var c=el('div','card'),cf=shareCfg();
+  c.appendChild(el('p',0,'アンケートは7日に1回、必ず答える決まりです。答えるまで、問題や学習資料には進めません。'));c.appendChild(el('p','meta','今の状態を答えてください（1分）。5段階は、1＝まったくそう思わない〜5＝とてもそう思う です。'));
+  var F=buildForm(WEEKLY,cf.lastAns);c.appendChild(F.node);var st=el('p','meta','');var b=el('button','btn primary','送信してはじめる');
+  b.onclick=function(){var sv=F.get();if(!sv){st.textContent='全部答えてください（点数は数字、なければ「受けていない」にチェック）';return}
+    b.disabled=true;var now=new Date().toISOString();authCall({type:'week',uid:cf.uid,name:cf.name,survey:sv,t:now},function(j){if(j&&j.ok){cf.last=now;cf.lastAns=F.obj();var sd=cf.sdays||[];sd.push(ymd2(new Date()));cf.sdays=sd;svJ(SHK,cf);location.hash='#top';route2()}else{st.textContent='送信できませんでした';b.disabled=false}},function(){st.textContent='通信できませんでした。もう一度。';b.disabled=false})};
+  var w=el('div','btns');w.appendChild(b);c.appendChild(w);c.appendChild(st);app.appendChild(c)}
+function postPage(){
+  clear();app.appendChild(el('h1',0,'事後アンケート'));var c=el('div','card'),cf=shareCfg();
+  c.appendChild(el('p','meta','事前アンケートと同じ質問に、もう一度答えてください。5段階は、1＝まったくそう思わない〜5＝とてもそう思う です。'));
+  var F=buildForm(POST);c.appendChild(F.node);var st=el('p','meta','');var b=el('button','btn primary','送信');
+  b.onclick=function(){var sv=F.get();if(!sv){st.textContent='全部答えてください（点数は数字、なければ「受けていない」にチェック）';return}
+    b.disabled=true;authCall({type:'post',uid:cf.uid,name:cf.name,survey:sv,t:new Date().toISOString()},function(j){if(j&&j.ok){cf.post=1;svJ(SHK,cf);location.hash='#share';route2()}else{st.textContent='送信できませんでした';b.disabled=false}},function(){st.textContent='通信できませんでした。もう一度。';b.disabled=false})};
+  var w=el('div','btns');w.appendChild(b);c.appendChild(w);c.appendChild(st);app.appendChild(c)}
+var LDK='kihon_logins';
+function ymd2(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function noteLogin(){var c=shareCfg();if(!c.uid)return;var a=ldJ(LDK,[]),t=ymd2(new Date());if(a.indexOf(t)<0){a.push(t);svJ(LDK,a);try{shareEv('login',t)}catch(e){}}}
+function calendar(){
+  var box=el('div','card'),now=new Date(),y=now.getFullYear(),m=now.getMonth(),days=ldJ(LDK,[]),sd=(shareCfg().sdays||[]);
+  box.appendChild(el('h2',0,y+'年'+(m+1)+'月　ログインした日'));
+  var g=document.createElement('div');g.style.cssText='display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center';
+  ['日','月','火','水','木','金','土'].forEach(function(w){var x=el('div',0,w);x.style.cssText='font-size:14px;color:#667085';g.appendChild(x)});
+  var due={},lt=Date.parse(shareCfg().last||'');if(lt){for(var k=1;k<=60;k++)due[ymd2(new Date(lt+k*WEEKMS))]=1}
+  var first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),i;
+  for(i=0;i<first;i++)g.appendChild(el('div'));
+  for(i=1;i<=n;i++){var key=y+'-'+('0'+(m+1)).slice(-2)+'-'+('0'+i).slice(-2),x=el('div',0,String(i)+(sd.indexOf(key)>=0?'●':'')+(due[key]?'📝':''));
+    x.style.cssText='padding:8px 0;border-radius:8px;font-size:14px;'+(days.indexOf(key)>=0?'background:#1FA596;color:#fff;':'background:#eef1f5;')+(key===ymd2(now)?'outline:2px solid #1B2A41;':'')+(due[key]?'box-shadow:inset 0 0 0 2px #E8833A;':'');g.appendChild(x)}
+  box.appendChild(g);box.appendChild(el('p','meta','緑＝ログインした日　●＝答えた日　📝＝アンケートの日（7日に1回）　合計 '+days.length+' 日'));
+  var c=shareCfg(),t=Date.parse(c.last||'');if(t){var left=Math.ceil((t+WEEKMS-Date.now()-SKEW)/864e5);box.appendChild(el('p','meta',left>0?'次のふりかえりアンケートまで あと '+left+' 日':'ふりかえりアンケートの日です'))}
+  return box}
+function sharePage(){clear();var c=el('div','card'),cf=shareCfg();app.appendChild(el('h1',0,'登録情報'));c.appendChild(el('p',0,'ニックネーム：'+(cf.name||'未登録')));app.appendChild(calendar());var pb=el('a','btn primary',cf.post?'事後アンケート（回答済み・もう一度答える）':'📝 事後アンケートに答える');pb.href='#post';var pw=el('div','btns');pw.appendChild(pb);c.appendChild(pw);var lo=el('button','btn','ログアウト');lo.onclick=function(){try{localStorage.removeItem(SHK)}catch(e){}svJ(SHK,{});location.hash='#top';route2()};c.appendChild(lo);app.appendChild(c);var back=el('a','btn','ホームへ');back.href='#top';var w=el('div','btns');w.appendChild(back);app.appendChild(w)}
 function route2(){
   var h=(location.hash||'#top').slice(1),m=/^(study|test|review|weak)-(\d+)(?:-(\d+))?$/.exec(h),ms=/^subj-([AB])$/.exec(h),mf=/^field-([AB])-(\w+)$/.exec(h),mr=/^random(new)?-([AB])(?:-(\w+))?$/.exec(h);
-  countNav();trackLast(h,m,mf,ms);
+  countNav();if(!shareCfg().uid)return regPage(location.hash==='#login'?'login':'reg');if(weekDue())return weeklyPage();if(m)try{shareEv(m[1],h)}catch(e){}if(h==='share')return sharePage();if(h==='post')return postPage();trackLast(h,m,mf,ms);
   if(mr)return startRandom(mr[2],mr[3],!!mr[1]);
   if(ms)return subjPage(ms[1]);
   if(mf)return fieldPage(mf[1],mf[2]);
@@ -518,7 +635,7 @@ function bgmStop(){if(!bgm.run)return;bgm.run=false;clearInterval(bgm.timer);try
 function pauseAllSound(){try{stopSpeak()}catch(e){}try{bgmStop()}catch(e){}setTimeout(function(){try{if(document.hidden&&actx&&actx.state==='running')actx.suspend()}catch(e){}},700)}
 document.addEventListener('visibilitychange',function(){if(document.hidden)pauseAllSound();else{try{if(bgmOn&&!bgm.run)bgmStart()}catch(e){}}});
 window.addEventListener('pagehide',function(){try{stopSpeak()}catch(e){}try{bgmStop()}catch(e){}try{if(actx)actx.close()}catch(e){}});
-window.addEventListener('hashchange',route);route();
+window.addEventListener('hashchange',route);route();noteLogin();syncStatus();
 })();
 (function(){var f=document.querySelector('footer');if(f)f.innerHTML=f.innerHTML.replace('間違えた問題だけ復習','間違えた問題は苦手ボックスへ')})();
 /* アプリとして使うための準備（ホーム画面に追加／オフラインでも開ける） */
