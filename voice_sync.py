@@ -31,7 +31,6 @@ def extra(q, clean):
     if q.get("steptext"): r.append(q["steptext"])
     if q.get("calc"):
         for st in q["calc"]: r.append("\n".join([st["t"]] + st["l"]))
-    if q.get("errs"): r += [x if q.get("fixed") else re.sub("（[アイウエ]）", "", x) for x in q["errs"]]
     if q.get("fin"): r.append(q["fin"] if (not clean or q.get("fixed")) else re.sub("よって、答えは「[アイウエ]」の", "正解は、", q["fin"]))
     return r
 def texts(vol, q):
