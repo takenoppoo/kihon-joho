@@ -7,11 +7,12 @@
 #          python voice_sync.py --yes    （確認なしで実行）
 #          python voice_sync.py --all    （技術系の分野も生成する）
 #          python voice_sync.py --regen-unknown  （記録のない音声も作り直す）
+#          python voice_sync.py --force  （今ある音声をすべて、今の文章から作り直す）
 import json, re, io, wave, shutil, subprocess, urllib.request, urllib.parse, os, sys, glob, hashlib, threading
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 A = sys.argv
-CHECK = "--check" in A; YES = "--yes" in A; ALL = "--all" in A; UNK = "--regen-unknown" in A
+CHECK = "--check" in A; YES = "--yes" in A; ALL = "--all" in A; UNK = "--regen-unknown" in A; FORCE = "--force" in A
 HOST = "http://127.0.0.1:50021"; SPEAKER = 3; MARK = "アイウエ"
 JOBS = 8; SYN = 8
 for a in A:
@@ -62,7 +63,7 @@ for fn in os.listdir("audio"):
 obsolete = sorted(b for b in files if b not in cur)
 changed = sorted(b for b in files if b in cur and b in state and state[b] != cur[b][0])
 unknown = sorted(b for b in files if b in cur and b not in state)
-redo = set(changed) | (set(unknown) if UNK else set())
+redo = set(changed) | (set(unknown) if UNK else set()) | ({b for b in files if b in cur and cur[b][3]} if FORCE else set())
 missing = sorted(b for b, c in cur.items() if c[3] and (b not in files or b in redo or any(not any(x.startswith(b + s + ".") for x in files[b]) for s in ("", "_exp"))))
 print("現在の問題:", len(cur), "／音声のある問題:", len(files))
 print("  消した問題の音声（削除）      :", len(obsolete))
@@ -142,6 +143,12 @@ for fn in sorted(os.listdir("audio")):
 json.dump(m, open("audio/manifest.json", "w"), ensure_ascii=False)
 open("audio/manifest.js", "w", encoding="utf-8").write("window.AUDIO_MANIFEST=" + json.dumps(m, ensure_ascii=False) + ";")
 have = {re.sub(r"_exp$", "", b) for b in m}
-newstate = {b: cur[b][0] for b in cur if b in have}
+# 今回作った音声だけ「今の文章」の記録にする。前からある音声は前の記録のまま残す（古い音声を「最新」と偽らない）
+made = set(missing)
+newstate = {}
+for b in have:
+    if b not in cur: continue
+    if b in made: newstate[b] = cur[b][0]
+    elif b in state: newstate[b] = state[b]
 json.dump(newstate, open("audio/voice_state.json", "w", encoding="utf-8"))
 print("完了。音声のある問題:", len(have), "／目録:", len(m), "ファイル")
