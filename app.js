@@ -135,16 +135,18 @@ function tile(title,desc,meta,href,resume){
   var b=el('div','btns');
   if(href){var a=el('a','btn primary','開く');a.href=href;b.appendChild(a);if(resume){var ra=el('a','btn','続きから');ra.href=resume.h;ra.title=resume.t;b.appendChild(ra);if(resume.t){var rt=el('p','meta','前回：'+resume.t);rt.style.flexBasis='100%';rt.style.margin='4px 0 0';b.appendChild(rt)}}}else{b.appendChild(el('span','meta','準備中'))}
   c.appendChild(b);return c}
-function random10(sid,fid,nw){var h='#random'+(nw?'new':'')+'-'+sid+(fid?'-'+fid:'');if(location.hash===h)startRandom(sid,fid,nw);else location.hash=h}
+function random10(sid,fid,nw){var kd=nw===true?'new':(nw||'');var h='#random'+kd+'-'+sid+(fid?'-'+fid:'');if(location.hash===h)startRandom(sid,fid,nw);else location.hash=h}
 function startRandom(sid,fid,nw){
-  var ids=[],sn=nw?seenSet():null;VOLS.forEach(function(v){if((v.subj||'A')===sid&&(!fid||(v.field||'sec')===fid))v.qs.forEach(function(q){if(!nw||!sn[q.id])ids.push(q.id)})});
+  var kd=nw===true?'new':(nw||''),isNew=kd==='new',isLast=kd==='last';nw=isNew;
+  var ids=[],sn=nw?seenSet():null,lb=isLast?lastBox():null;VOLS.forEach(function(v){if((v.subj||'A')===sid&&(!fid||(v.field||'sec')===fid))v.qs.forEach(function(q){if(isLast){if(lb[q.id])ids.push(q.id)}else if(!nw||!sn[q.id])ids.push(q.id)})});
+  if(isLast&&!ids.length){alert('前回間違えたままの問題は、ありません。');location.hash=fid?'#field-'+sid+'-'+fid:'#subj-'+sid;return}
   if(!ids.length){if(nw){alert('この分野の問題は、全部解いています。');location.hash=fid?'#field-'+sid+'-'+fid:'#subj-'+sid;return}return home()}
   var qs=ldJ('kihon_qstat2',{}),sn2=seenSet(),cnt=function(id){var a=qs[id];if(a)return a[0]+a[1];return sn2[id]?1:0};
   var pick=shuffle(ids).map(function(id){return [cnt(id),id]}).sort(function(a,b){return a[0]-b[0]}).slice(0,10).map(function(x){return x[1]});
-  run(prepare(shuffle(pick),1),'test','random'+(nw?'new':'')+'-'+sid+(fid?'-'+fid:''));
+  run(prepare(shuffle(pick),1),'test','random'+kd+'-'+sid+(fid?'-'+fid:''));
 }
 function rParse(t){var p=String(t).split('-');return {sid:p[1],fid:p[2]||''}}
-function rLabel(t){var r=rParse(t),s=SUBJ.filter(function(x){return x.id===r.sid})[0],f=r.fid&&s?allFields(s).filter(function(x){return x.id===r.fid})[0]:null;return '科目'+r.sid+(f?'　'+f.name:'')+(String(t).indexOf('randomnew')===0?'　未解答から':'')}
+function rLabel(t){var r=rParse(t),s=SUBJ.filter(function(x){return x.id===r.sid})[0],f=r.fid&&s?allFields(s).filter(function(x){return x.id===r.fid})[0]:null;return '科目'+r.sid+(f?'　'+f.name:'')+(String(t).indexOf('randomnew')===0?'　未解答から':String(t).indexOf('randomlast')===0?'　前回間違えたまま':'')}
 function isRand(t){return typeof t==='string'&&t.indexOf('random')===0}
 
 /* ===== 学習のきろく（ホームの一番下）：日ごとの問題数・カレンダー・分野ごとの完成率 ===== */
@@ -156,7 +158,11 @@ function dayRec(h,k){return h[k]||{n:0,ok:0,s:0}}
 var SEENK='kihon_seen2';
 function seenSet(){var o=ldJ(SEENK,{}),d=ldJ(DNK,{}),qq=ldJ('kihon_qstat2',{});Object.keys(d).forEach(function(k){o[k]=1});Object.keys(qq).forEach(function(k){if(qq[k]&&(qq[k][0]+qq[k][1])>0)o[k]=1});try{load().forEach(function(k){o[k]=1});loadW().forEach(function(k){o[k]=1})}catch(e){}return o}
 function fieldProg(sid,fid){var sn=seenSet(),dn3=ldJ(DNK,{}),n=0,t=0,ok=0;volsOf(sid,fid).forEach(function(v){v.qs.forEach(function(q){t++;if(sn[q.id])n++;if(dn3[q.id])ok++})});return {n:n,t:t,ok:ok}}
-var QSK='kihon_qstat2';
+var QSK='kihon_qstat2',LASTK='kihon_last2';
+/* 前回間違えたままの問題：各回の1回目の答えが不正解だった問題。次に1回目で正解すると、ここから出る */
+function lastBox(){var o=ldJ(LASTK,null);if(!o){o={};try{load().forEach(function(k){if(Q[k])o[k]=1})}catch(e){}svJ(LASTK,o)}return o}
+function lastMark(id,ok){var o=lastBox();if(ok){if(o[id]){delete o[id];svJ(LASTK,o)}}else if(!o[id]){o[id]=1;svJ(LASTK,o)}}
+function lastCount(sid,fid){var o=lastBox(),n=0;VOLS.forEach(function(v){if((v.subj||'A')===sid&&(!fid||(v.field||'sec')===fid))v.qs.forEach(function(q){if(o[q.id])n++})});return n}
 function logAns(id,ok){try{shareSend(id,ok)}catch(e){}var qs=ldJ(QSK,{}),qa=qs[id]||(qs[id]=[0,0]);qa[ok?0:1]++;svJ(QSK,qs);var sv=ldJ(SEENK,{});if(!sv[id]){sv[id]=1;svJ(SEENK,sv)}var h=ldJ(HIK,{}),t=ymd(new Date()),r=h[t]||(h[t]={n:0,ok:0,s:0});r.n++;if(ok)r.ok++;svJ(HIK,h);if(ok){var d=ldJ(DNK,{});if(!d[id]){d[id]=1;svJ(DNK,d)}}}
 function logStudy(){var h=ldJ(HIK,{}),t=ymd(new Date()),r=h[t]||(h[t]={n:0,ok:0,s:0});r.s=(r.s||0)+1;svJ(HIK,h)}
 (function(){var st=document.createElement('style');st.textContent='.hs{margin-top:6px}.hs h3{font-size:16px;margin:18px 0 8px;color:var(--ink)}.hsum{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.hsum div{background:#eaf6f4;border-radius:12px;padding:10px 12px}.hsum b{display:block;font-size:24px;color:#14796e;line-height:1.2}.hsum span{font-size:13px;color:var(--sub)}.hmsg{background:#fff6e5;border-radius:12px;padding:10px 12px;font-weight:600;margin:12px 0 0}.hcalh{display:flex;align-items:center;justify-content:space-between;margin:6px 0}.hcalh button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:2px 12px;cursor:pointer}.hcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.hcal .w{font-size:12px;color:var(--sub)}.hcal .d{aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;background:#f1f3f7;color:#7a8494}.hcal .l1{background:#bfe9e3;color:#14524b}.hcal .l2{background:#79d0c5;color:#0d4a43}.hcal .l3{background:#1fa596;color:#fff}.hcal .l4{background:#14796e;color:#fff;font-weight:700}.hcal .t{outline:2px solid #e2566b}.hleg{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--sub);margin-top:6px;justify-content:flex-end}.hleg i{width:14px;height:14px;border-radius:4px;display:inline-block}.hbar{display:flex;align-items:flex-end;gap:8px;height:120px;margin-top:8px}.hbar div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--sub)}.hbar i{display:block;width:100%;background:#1fa596;border-radius:6px 6px 0 0;min-height:2px}.hbar em{font-style:normal;font-size:12px;color:var(--ink);margin-bottom:2px}.hf{margin:8px 0}.hf .t{display:flex;justify-content:space-between;font-size:14px;margin-bottom:3px}.hf .t span:last-child{color:var(--sub);font-size:13px}.hf .tr{height:12px;background:#e6eaf0;border-radius:99px;overflow:hidden}.hf .tr i{display:block;height:100%;background:linear-gradient(90deg,#1fa596,#4cc7b9);border-radius:99px}.hf.full .tr i{background:linear-gradient(90deg,#f5b335,#f28c28)}.hgrp{font-size:13px;font-weight:700;color:var(--sub);margin:14px 0 2px}'
@@ -238,7 +244,7 @@ function subjPage(sid){
         li.style.flexWrap='wrap';li.style.alignItems='center';var pr=fieldProg(s.id,f.id),pc=pr.t?Math.round(pr.n*100/pr.t):0;
         var ln=el('div');ln.style.cssText='flex-basis:100%;display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap';
         var pt=el('span','meta','解いた問題：'+pr.n+'問／'+pr.t+'問（正解済み '+pr.ok+'問）　まだ解いていない：'+(pr.t-pr.n)+'問');ln.appendChild(pt);
-        var rb=el('a','btn','ランダム10問');rb.href='#random-'+s.id+'-'+f.id;rb.style.cssText='padding:5px 12px;font-size:14px;margin-left:auto';ln.appendChild(rb);var nb2=el('a','btn','未解答から10問');nb2.href='#randomnew-'+s.id+'-'+f.id;nb2.style.cssText='padding:5px 12px;font-size:14px';ln.appendChild(nb2);li.appendChild(ln);
+        var rb=el('a','btn','ランダム10問');rb.href='#random-'+s.id+'-'+f.id;rb.style.cssText='padding:5px 12px;font-size:14px;margin-left:auto';ln.appendChild(rb);var nb2=el('a','btn','未解答から10問');nb2.href='#randomnew-'+s.id+'-'+f.id;nb2.style.cssText='padding:5px 12px;font-size:14px';ln.appendChild(nb2);var nb2b=el('a','btn','前回間違えた問題（'+lastCount(s.id,f.id)+'問）');nb2b.href='#randomlast-'+s.id+'-'+f.id;nb2b.style.cssText='padding:5px 12px;font-size:14px';ln.appendChild(nb2b);li.appendChild(ln);
         var bw=el('div');bw.style.cssText='flex-basis:100%;height:6px;background:#e3ecea;border-radius:3px;margin-top:6px;overflow:hidden';var bi=el('div');bi.style.cssText='height:100%;background:#1FA596;width:'+pc+'%';bw.appendChild(bi);li.appendChild(bw)}
       else{li.appendChild(el('span',0,f.name));var m2=el('span','meta','準備中');m2.style.marginLeft='auto';li.appendChild(m2)}
       ul.appendChild(li)});
@@ -252,7 +258,7 @@ function fieldPage(sid,fid){
   app.appendChild(el('h1',0,s.name+'　'+f.name));
   app.appendChild(el('p','lead','資料で学ぶ → テストで確認 → 間違えた問題は苦手ボックスで復習。'));
   (function(){var pr=fieldProg(sid,fid),rc=el('div','card');rc.appendChild(el('p','meta','解いた問題：'+pr.n+'問／'+pr.t+'問（正解済み '+pr.ok+'問）　まだ解いていない：'+(pr.t-pr.n)+'問'));
-    var rw=el('div','btns'),rb=el('a','btn primary','この分野のランダム10問');rb.href='#random-'+sid+'-'+fid;rw.appendChild(rb);var nb3=el('a','btn','未解答から10問');nb3.href='#randomnew-'+sid+'-'+fid;rw.appendChild(nb3);rc.appendChild(rw);app.appendChild(rc)})();
+    var rw=el('div','btns'),rb=el('a','btn primary','この分野のランダム10問');rb.href='#random-'+sid+'-'+fid;rw.appendChild(rb);var nb3=el('a','btn','未解答から10問');nb3.href='#randomnew-'+sid+'-'+fid;rw.appendChild(nb3);var nb3b=el('a','btn','前回間違えたままの問題（'+lastCount(sid,fid)+'問）');nb3b.href='#randomlast-'+sid+'-'+fid;rw.appendChild(nb3b);rc.appendChild(rw);app.appendChild(rc)})();
   volsOf(sid,fid).forEach(function(v){
     var c=el('div','card');
     c.appendChild(el('span','badge','第'+dn(v.vol)+'巻'));c.appendChild(starBox(v.vol,starsOf(v.vol)));
@@ -362,7 +368,7 @@ function run(items,mode,title,part){
       btns[corrK].classList.add('right');if(!ok)btns[sel].classList.add('wrong');
       sfx(ok);area.appendChild(el('div','result '+(ok?'ok':'ng'),ok?'○ 正解':'× 不正解　正解は '+MARK[corrK]));
       area.appendChild(expBlock(q));
-      if(!(q.id in firstTry))firstTry[q.id]=ok;
+      if(!(q.id in firstTry)){firstTry[q.id]=ok;try{lastMark(q.id,ok)}catch(e){}}
       logAns(q.id,ok);
       var ws=load();
       if(ok){queue.shift();done++;ws=ws.filter(function(n){return n!==q.id})}
@@ -396,7 +402,7 @@ function run(items,mode,title,part){
       var li=el('li');li.appendChild(el('b',firstTry[k]?'o':'x',firstTry[k]?'○':'×'));li.appendChild(el('span',0,qLabel(Q[k])+'　'+qShort(Q[k])));ul.appendChild(li)});
     c.appendChild(ul);
     var w=el('div','btns'),a=el('a','btn primary',isRand(title)?(rParse(title).fid?'分野へ戻る':'ホームへ'):'目次へ');a.href=isRand(title)?(rParse(title).fid?'#field-'+rParse(title).sid+'-'+rParse(title).fid:'#top'):fieldHref(parseInt(title,10));w.appendChild(a);
-    if(mode==='test'){var r=el('button','btn',isRand(title)?'もう10問':'もう一度テスト');r.onclick=function(){if(isRand(title))random10(rParse(title).sid,rParse(title).fid,String(title).indexOf('randomnew')===0);else test(parseInt(title,10),part)};w.appendChild(r);
+    if(mode==='test'){var r=el('button','btn',isRand(title)?'もう10問':'もう一度テスト');r.onclick=function(){if(isRand(title))random10(rParse(title).sid,rParse(title).fid,String(title).indexOf('randomnew')===0?'new':String(title).indexOf('randomlast')===0?'last':'');else test(parseInt(title,10),part)};w.appendChild(r);
       if(part){var vp=volOf(parseInt(title,10));if(vp&&part<partsOf(vp).length){var nt=el('a','btn primary','次のセット '+CN[part]);nt.href='#test-'+vp.vol+'-'+(part+1);w.insertBefore(nt,w.firstChild)}}}
     if(!isRand(title)){var cv=volOf(parseInt(title,10));
       if(cv){
@@ -575,9 +581,9 @@ function calendar(){
   return box}
 function sharePage(){clear();var c=el('div','card'),cf=shareCfg();app.appendChild(el('h1',0,'登録情報'));c.appendChild(el('p',0,'ニックネーム：'+(cf.name||'未登録')));app.appendChild(calendar());var pb=el('a','btn primary',cf.post?'事後アンケート（回答済み・もう一度答える）':'📝 事後アンケートに答える');pb.href='#post';var pw=el('div','btns');pw.appendChild(pb);c.appendChild(pw);var lo=el('button','btn','ログアウト');lo.onclick=function(){try{localStorage.removeItem(SHK)}catch(e){}svJ(SHK,{});location.hash='#top';route2()};c.appendChild(lo);app.appendChild(c);var back=el('a','btn','ホームへ');back.href='#top';var w=el('div','btns');w.appendChild(back);app.appendChild(w)}
 function route2(){
-  var h=(location.hash||'#top').slice(1),m=/^(study|test|review|weak)-(\d+)(?:-(\d+))?$/.exec(h),ms=/^subj-([AB])$/.exec(h),mf=/^field-([AB])-(\w+)$/.exec(h),mr=/^random(new)?-([AB])(?:-(\w+))?$/.exec(h);
+  var h=(location.hash||'#top').slice(1),m=/^(study|test|review|weak)-(\d+)(?:-(\d+))?$/.exec(h),ms=/^subj-([AB])$/.exec(h),mf=/^field-([AB])-(\w+)$/.exec(h),mr=/^random(new|last)?-([AB])(?:-(\w+))?$/.exec(h);
   countNav();if(!shareCfg().uid)return regPage(location.hash==='#login'?'login':'reg');if(weekDue())return weeklyPage();if(m)try{shareEv(m[1],h)}catch(e){}if(h==='share')return sharePage();if(h==='post')return postPage();trackLast(h,m,mf,ms);
-  if(mr)return startRandom(mr[2],mr[3],!!mr[1]);
+  if(mr)return startRandom(mr[2],mr[3],mr[1]||'');
   if(ms)return subjPage(ms[1]);
   if(mf)return fieldPage(mf[1],mf[2]);
   var n=m&&parseInt(m[2],10);
